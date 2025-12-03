@@ -1,0 +1,192 @@
+﻿@page "/product/upsert"
+@page "/product/update/{ProductId:int}"
+@inject ICategoryRepository _category
+@inject IProductRepository _product
+@inject NavigationManager _navManager
+@inject IWebHostEnvironment _webHostEnvironment
+@inject IJSRuntime _jsRuntime
+@if (IsLoading)
+{
+    <div class="position-absolute w-75 h-75 d-flex flex-column align-items-center bg-white justify-content-center">
+        <img src="/Images/Loading_icon.gif" alt="loading" />
+    </div>
+}
+else
+{
+    <div class="card shadow border-0 m-4">
+        <div class="card-header bg-black bg-gradient ml-0 py-3">
+            <div class="row">
+                <div class="col-12 text-center">
+                    <h2 class="text-white py-2">@(ProductId > 0 ? "Update" : "Create") Product</h2>
+                </div>
+            </div>
+        </div>
+        <div class="card-body p-4">
+            <EditForm Model="Product" FormName="CategoryUpsartForm" OnValidSubmit="UpsertProduct">
+                <DataAnnotationsValidator />
+                <div class="border p-3 mt-4">
+                    <div class="form-floating py-3 col-12">
+                        <InputText @bind-Value="Product.Name" class="form-control" id="Name" placeholder="enter your name" />
+                        <label for="Name">Name</label>
+                        <ValidationMessage For="@(() => Product.Name)" class="text-danger" />
+                    </div>
+                    <div class="form-floating py-3 col-12">
+                        <label for="Description">Description</label>
+                        <RadzenHtmlEditor style="height: 200px;" @bind-Value="Product.Description" >
+                        </RadzenHtmlEditor>
+                        <ValidationMessage For="@(() => Product.Description)" class="text-danger" />
+                    </div>
+                    <div class="form-floating py-3 col-12">
+                        <InputNumber @bind-Value="Product.Price" class="form-control" id="Price" placeholder="enter your Price" />
+                        <label for="Price">Price</label>
+                        <ValidationMessage For="@(() => Product.Price)" class="text-danger" />
+                    </div>
+                    <div class="form-floating py-3 col-12">
+                        <InputSelect @bind-Value="Product.CategoryId" class="form-select" id="Category">
+                            <option value="0" disabled selected>-- Select Category --</option>
+                            @foreach (var category in Categories)
+                            {
+                                <option value="@category.Id">@category.Name</option>
+                            }
+                        </InputSelect>
+                        <label for="Category">Category</label>
+                        <ValidationMessage For="@(() => Product.CategoryId)" class="text-danger" />
+                    </div>
+                    <div class="form-floating py-3 col-12">
+                        @if (Product.ImageUrl == null)
+                        {
+                            <InputFile OnChange="LoadFiles" class="form-control" id="CustomFile" accept="image/x-png,image/jpeg">
+                            </InputFile>
+                            <label for="CustomFile">Upload Image</label>
+                        }
+                        @if (Product.ImageUrl != null)
+                        {
+                            <div class="row pt-3">
+                                <div class="col-3">
+                                    <img src="@Product.ImageUrl" alt="@Product.Name" class="img-thumbnail" width="150" />
+                                </div>
+                                <div class="col-md-9">
+                                    <i class="bi bi-trash btn btn-outline-danger" @onclick="DeleteImage">Remove</i>
+                                </div>
+                            </div>
+
+                        }
+                    </div>
+                    <div class="form-floating py-3 col-12">
+                        <InputText @bind-Value="Product.SpecialTag" class="form-control" id="SpecialTag" placeholder="enter your specialTag" />
+                        <label for="SpecialTag">Special Tag</label>
+                        <ValidationMessage For="@(() => Product.SpecialTag)" class="text-danger" />
+                    </div>
+                    <div class="row mt-6">
+                        <div class="col-6 col-md-3">
+                            <button type="submit" class="btn btn-outline-success form-control" disabled="@IsLoading">
+                                <i class="bi bi-floppy2"></i> Update
+                            </button>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <a href="product" class="btn btn-outline-danger form-control" disabled="@IsLoading">
+                                <i class="bi bi-arrow-bar-left"></i> Back To List
+                            </a>
+                        </div>
+                    </div>
+
+                </div>
+            </EditForm>
+
+
+        </div>
+    </div>
+}
+
+
+@code {
+    [Parameter]
+    public int ProductId { get; set; }
+    [SupplyParameterFromForm]
+    private Product Product { get; set; } = new Product();
+
+    private IEnumerable<Category> Categories { get; set; } = new List<Category>();
+
+    private string? _directoryPath { get; set; }
+    private bool IsLoading { get; set; } = true;
+
+    protected override Task OnInitializedAsync()
+    {
+        _directoryPath = Path.Combine(_webHostEnvironment.WebRootPath, "Images", "Product");
+        return base.OnInitializedAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await LoadProducts();
+            IsLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task LoadProducts()
+    {
+        if (ProductId > 0)
+        {
+            Product = await _product.Get(ProductId);
+
+        }
+        Categories = await _category.GetAll();
+        // Logic to load categories goes here
+    }
+
+    private async Task UpsertProduct()
+    {
+        IsLoading = true;
+        if (ProductId == 0)
+        {
+            await _product.Create(Product);
+            await _jsRuntime.ToastrSuccess("Product Created Successfully");
+        }
+        else
+        {
+            await _product.Update(Product);
+            await _jsRuntime.ToastrSuccess("Product Updated Successfully");
+        }
+        IsLoading = false;
+        _navManager.NavigateTo("product");
+    }
+
+    private async Task LoadFiles(InputFileChangeEventArgs e)
+    {
+        IsLoading = true;
+        var imageFile = e.File;
+       System.IO. FileInfo fileInfo = new (imageFile.Name);
+        var newFileName = Guid.NewGuid().ToString() + fileInfo.Extension;
+        if (!Directory.Exists(_directoryPath))
+        {
+            Directory.CreateDirectory(_directoryPath);
+        }
+        var filePath = Path.Combine(_directoryPath, newFileName);
+        using (var fileStream = new FileStream(filePath, FileMode.Create))
+        {
+            await imageFile.OpenReadStream().CopyToAsync(fileStream);
+        }
+        Product.ImageUrl = "/Images/Product/" + newFileName;
+        IsLoading = false;
+    }
+    void DeleteImage()
+    {
+        if (Product.ImageUrl == null)
+        {
+            return;
+        }
+        if (Product.ImageUrl != null)
+        {
+            var oldImagePath = Path.Combine(_webHostEnvironment.WebRootPath, Product.ImageUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
+            if (File.Exists(oldImagePath))
+            {
+                File.Delete(oldImagePath);
+            }
+        }
+
+        Product.ImageUrl = null;
+    }
+}

@@ -1,0 +1,137 @@
+﻿@page "/Account/Manage/Email"
+
+@using System.ComponentModel.DataAnnotations
+@using System.Text
+@using System.Text.Encodings.Web
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.AspNetCore.WebUtilities
+@using StickartApp.Data
+
+@inject UserManager<ApplicationUser> UserManager
+@inject IEmailSender<ApplicationUser> EmailSender
+@inject IdentityUserAccessor UserAccessor
+@inject NavigationManager NavigationManager
+
+<PageTitle>Manage Email</PageTitle>
+
+<div class="d-flex justify-content-center align-items-start min-vh-100 bg-light py-5">
+    <div class="card shadow-sm p-4 p-md-5" style="width: 100%; max-width: 550px; border-radius: 16px; border: none;">
+        <div class="text-center mb-4">
+            <h2 class="h4 fw-bold text-dark">Manage your email</h2>
+            <p class="text-muted">Update or verify your account email address</p>
+        </div>
+
+        <StatusMessage Message="@message" />
+
+        <!-- Hidden form for sending verification -->
+        <form @onsubmit="OnSendEmailVerificationAsync" @formname="send-verification" id="send-verification-form" method="post" style="display: none;">
+            <AntiforgeryToken />
+        </form>
+
+        <EditForm Model="Input" OnValidSubmit="OnValidSubmitAsync" FormName="change-email">
+            <DataAnnotationsValidator />
+
+            <!-- Current Email Display -->
+            <div class="mb-4">
+                <label class="form-label fw-semibold">Current email</label>
+                <div class="input-group">
+                    <input type="text" value="@email" class="form-control" disabled />
+                    @if (isEmailConfirmed)
+                    {
+                        <span class="input-group-text bg-success text-white">
+                            <i class="bi bi-check"></i>
+                        </span>
+                    }
+                    else
+                    {
+                        <button type="submit" form="send-verification-form" class="btn btn-outline-primary">
+                            Resend verification
+                        </button>
+                    }
+                </div>
+                @if (!isEmailConfirmed)
+                {
+                    <small class="text-warning mt-1 d-block">Your email is not verified.</small>
+                }
+            </div>
+
+            <!-- New Email -->
+            <div class="form-floating mb-4">
+                <InputText @bind-Value="Input.NewEmail" class="form-control" id="newEmail" placeholder="Enter a new email" autocomplete="email" aria-required="true" />
+                <label for="newEmail">New email address</label>
+                <ValidationMessage For="() => Input.NewEmail" class="text-danger small" />
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold" style="font-size: 16px;">
+                Change email
+            </button>
+        </EditForm>
+    </div>
+</div>
+
+@code {
+    private string? message;
+    private ApplicationUser user = default!;
+    private string? email;
+    private bool isEmailConfirmed;
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromForm(FormName = "change-email")]
+    private InputModel Input { get; set; } = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        user = await UserAccessor.GetRequiredUserAsync(HttpContext);
+        email = await UserManager.GetEmailAsync(user);
+        isEmailConfirmed = await UserManager.IsEmailConfirmedAsync(user);
+        Input.NewEmail ??= email;
+    }
+
+    private async Task OnValidSubmitAsync()
+    {
+        if (string.IsNullOrWhiteSpace(Input.NewEmail) || Input.NewEmail == email)
+        {
+            message = "Your email is unchanged.";
+            return;
+        }
+
+        var userId = await UserManager.GetUserIdAsync(user);
+        var code = await UserManager.GenerateChangeEmailTokenAsync(user, Input.NewEmail);
+        code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));
+        var callbackUrl = NavigationManager.GetUriWithQueryParameters(
+            NavigationManager.ToAbsoluteUri("Account/ConfirmEmailChange").AbsoluteUri,
+            new Dictionary<string, object?>
+                {
+                    ["userId"] = userId,
+                    ["email"] = Input.NewEmail,
+                    ["code"] = code
+                });
+
+        await EmailSender.SendConfirmationLinkAsync(user, Input.NewEmail, HtmlEncoder.Default.Encode(callbackUrl));
+        message = "A confirmation link has been sent to your new email address.";
+    }
+
+    private async Task OnSendEmailVerificationAsync()
+    {
+        if (string.IsNullOrEmpty(email)) return;
+
+        var userId = await UserManager.GetUserIdAsync(user);
+        var code = await UserManager.GenerateEmailConfirmationTokenAsync(user);
+        code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));
+        var callbackUrl = NavigationManager.GetUriWithQueryParameters(
+            NavigationManager.ToAbsoluteUri("Account/ConfirmEmail").AbsoluteUri,
+            new Dictionary<string, object?> { ["userId"] = userId, ["code"] = code });
+
+        await EmailSender.SendConfirmationLinkAsync(user, email, HtmlEncoder.Default.Encode(callbackUrl));
+        message = "Verification email sent. Please check your inbox.";
+    }
+
+    private sealed class InputModel
+    {
+        [Required(ErrorMessage = "New email is required")]
+        [EmailAddress(ErrorMessage = "Please enter a valid email address")]
+        public string? NewEmail { get; set; }
+    }
+}

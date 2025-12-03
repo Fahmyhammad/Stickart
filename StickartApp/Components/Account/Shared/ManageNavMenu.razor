@@ -1,0 +1,59 @@
+﻿@using Microsoft.AspNetCore.Identity
+@using StickartApp.Data
+
+@inject SignInManager<ApplicationUser> SignInManager
+
+@if (hasExternalLogins.HasValue)
+{
+    <div class="d-flex flex-column gap-1 p-3" style="max-width: 280px;">
+        <NavLink class="btn btn-outline-secondary text-start rounded-3 d-flex align-items-center px-3 py-2 fw-medium"
+                 href="Account/Manage" Match="NavLinkMatch.All">
+            <i class="bi bi-person me-2"></i> Profile
+        </NavLink>
+
+        <NavLink class="btn btn-outline-secondary text-start rounded-3 d-flex align-items-center px-3 py-2 fw-medium"
+                 href="Account/Manage/Email">
+            <i class="bi bi-envelope me-2"></i> Email
+        </NavLink>
+
+        <NavLink class="btn btn-outline-secondary text-start rounded-3 d-flex align-items-center px-3 py-2 fw-medium"
+                 href="Account/Manage/ChangePassword">
+            <i class="bi bi-shield-lock me-2"></i> Password
+        </NavLink>
+
+        @if (hasExternalLogins.Value)
+        {
+            <NavLink class="btn btn-outline-secondary text-start rounded-3 d-flex align-items-center px-3 py-2 fw-medium"
+                     href="Account/Manage/ExternalLogins">
+                <i class="bi bi-link-45deg me-2"></i> External logins
+            </NavLink>
+        }
+
+        <NavLink class="btn btn-outline-secondary text-start rounded-3 d-flex align-items-center px-3 py-2 fw-medium"
+                 href="Account/Manage/TwoFactorAuthentication">
+            <i class="bi bi-shield-check me-2"></i> Two-factor authentication
+        </NavLink>
+
+        <NavLink class="btn btn-outline-secondary text-start rounded-3 d-flex align-items-center px-3 py-2 fw-medium"
+                 href="Account/Manage/PersonalData">
+            <i class="bi bi-file-earmark-text me-2"></i> Personal data
+        </NavLink>
+    </div>
+}
+else
+{
+    <div class="p-3" style="max-width: 280px;">
+        <span class="text-muted">Loading...</span>
+    </div>
+}
+
+@code {
+    private bool? hasExternalLogins;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var schemes = await SignInManager.GetExternalAuthenticationSchemesAsync();
+        hasExternalLogins = schemes.Any();
+        StateHasChanged(); // لضمان التحديث في Blazor Server
+    }
+}

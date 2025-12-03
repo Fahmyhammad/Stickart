@@ -1,0 +1,22 @@
+﻿@inherits LayoutComponentBase
+@layout StickartApp.Components.Layout.MainLayout
+
+<div class="d-flex justify-content-center py-5 bg-light">
+    <div class="container" style="max-width: 1000px;">
+        <div class="text-center mb-4">
+            <h1 class="h2 fw-bold text-dark">Manage your account</h1>
+            <p class="text-muted">Update your profile, security settings, and more</p>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-3">
+                <ManageNavMenu />
+            </div>
+            <div class="col-lg-9">
+                <div class="card shadow-sm rounded-3 p-4">
+                    @Body
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

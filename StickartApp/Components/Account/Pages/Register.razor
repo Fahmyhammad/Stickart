@@ -1,0 +1,229 @@
+﻿@page "/Account/Register"
+
+@using System.ComponentModel.DataAnnotations
+@using System.Text
+@using System.Text.Encodings.Web
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.AspNetCore.WebUtilities
+@using StickartApp.Data
+@using System.Net.Mail
+@using System.Net
+
+@inject UserManager<ApplicationUser> UserManager
+@inject RoleManager<IdentityRole> RoleManager
+@inject IUserStore<ApplicationUser> UserStore
+@inject SignInManager<ApplicationUser> SignInManager
+@inject IConfiguration Configuration
+@inject ILogger<Register> Logger
+@inject NavigationManager NavigationManager
+@inject IdentityRedirectManager RedirectManager
+
+<PageTitle>Register</PageTitle>
+
+<div class="d-flex justify-content-center align-items-center min-vh-100 bg-light">
+    <div class="card shadow-sm p-4 p-md-5" style="width: 100%; max-width: 450px; border-radius: 16px; border: none;">
+        <div class="text-center mb-4">
+            <h2 class="fw-bold text-dark">Create an account</h2>
+            <p class="text-muted">Join us today — it only takes a minute</p>
+        </div>
+
+        @if (!string.IsNullOrEmpty(Message))
+        {
+            <div class="alert alert-danger rounded-3 mb-4 text-center">
+                <i class="bi bi-exclamation-triangle me-2"></i>@Message
+            </div>
+        }
+
+        <EditForm Model="Input" OnValidSubmit="RegisterUser" FormName="register">
+            <DataAnnotationsValidator />
+
+            <div class="form-floating mb-3">
+                <InputText @bind-Value="Input.Email" class="form-control" id="email" placeholder="name@example.com" autocomplete="username" aria-required="true" />
+                <label for="email">Email address</label>
+                <ValidationMessage For="() => Input.Email" class="text-danger small" />
+            </div>
+
+            <div class="form-floating mb-3">
+                <InputText type="password" @bind-Value="Input.Password" class="form-control" id="password" placeholder="••••••••" autocomplete="new-password" aria-required="true" />
+                <label for="password">Password</label>
+                <ValidationMessage For="() => Input.Password" class="text-danger small" />
+            </div>
+
+            <div class="form-floating mb-4">
+                <InputText type="password" @bind-Value="Input.ConfirmPassword" class="form-control" id="confirmPassword" placeholder="••••••••" autocomplete="new-password" aria-required="true" />
+                <label for="confirmPassword">Confirm Password</label>
+                <ValidationMessage For="() => Input.ConfirmPassword" class="text-danger small" />
+            </div>
+
+            <div class="form-floating mb-4">
+                <InputSelect @bind-Value="Input.Role" class="form-select" id="role">
+                    <option value="" disabled selected>-- Select Role --</option>
+                    <option value="@SD.Role_Admin">@SD.Role_Admin</option>
+                    <option value="@SD.Role_Employee">@SD.Role_Employee</option>
+                </InputSelect>
+                <label for="role">Role</label>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 py-2 mb-3 fw-semibold" style="font-size: 16px;">
+                Create account
+            </button>
+        </EditForm>
+
+        <div class="text-center mt-3">
+            <p class="small text-muted mb-2">Already have an account?</p>
+            <a href="@(NavigationManager.GetUriWithQueryParameters("Account/Login", new Dictionary<string, object?> { ["ReturnUrl"] = ReturnUrl }))"
+               class="btn btn-outline-primary btn-sm px-4">
+                Sign in
+            </a>
+        </div>
+
+        <div class="text-center mt-4 pt-3 border-top">
+            <p class="small text-muted mb-2">Or register with</p>
+            <ExternalLoginPicker />
+        </div>
+    </div>
+</div>
+
+@code {
+    private IEnumerable<IdentityError>? identityErrors;
+
+    [SupplyParameterFromForm]
+    private InputModel Input { get; set; } = new();
+
+    [SupplyParameterFromQuery]
+    private string? ReturnUrl { get; set; }
+
+    private string? Message => identityErrors is null ? null : $"Error: {string.Join(", ", identityErrors.Select(error => error.Description))}";
+
+    private async Task SendEmailAsync(string toEmail, string subject, string htmlMessage)
+    {
+        try
+        {
+            var host = Configuration["Email:Host"];
+            var port = int.Parse(Configuration["Email:Port"]);
+            var username = Configuration["Email:Username"];
+            var password = Configuration["Email:Password"];
+
+            using var client = new SmtpClient(host)
+                {
+                    Port = port,
+                    Credentials = new NetworkCredential(username, password),
+                    EnableSsl = true
+                };
+
+            using var mail = new MailMessage
+                {
+                    From = new MailAddress(username),
+                    Subject = subject,
+                    Body = htmlMessage,
+                    IsBodyHtml = true
+                };
+            mail.To.Add(toEmail);
+
+            await client.SendMailAsync(mail);
+            Logger.LogInformation("Email sent successfully to {Email}", toEmail);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to send email to {Email}", toEmail);
+            throw;
+        }
+    }
+
+    public async Task RegisterUser(EditContext editContext)
+    {
+        var user = CreateUser();
+        await UserStore.SetUserNameAsync(user, Input.Email, CancellationToken.None);
+        var emailStore = GetEmailStore();
+        await emailStore.SetEmailAsync(user, Input.Email, CancellationToken.None);
+        var result = await UserManager.CreateAsync(user, Input.Password);
+
+        if (!result.Succeeded)
+        {
+            identityErrors = result.Errors;
+            return;
+        }
+
+        Logger.LogInformation("User created a new account with password.");
+
+        if (!await RoleManager.RoleExistsAsync(SD.Role_Admin))
+            await RoleManager.CreateAsync(new IdentityRole(SD.Role_Admin));
+        if (!await RoleManager.RoleExistsAsync(SD.Role_Employee))
+            await RoleManager.CreateAsync(new IdentityRole(SD.Role_Employee));
+
+        string assignedRole = !string.IsNullOrEmpty(Input.Role) ? Input.Role : SD.Role_Employee;
+        await UserManager.AddToRoleAsync(user, assignedRole);
+
+        var userId = await UserManager.GetUserIdAsync(user);
+        var code = await UserManager.GenerateEmailConfirmationTokenAsync(user);
+        code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));
+
+        // ✅ الرابط بدون أي HtmlEncoder
+        var callbackUrl = NavigationManager.GetUriWithQueryParameters(
+            NavigationManager.ToAbsoluteUri("Account/ConfirmEmail").AbsoluteUri,
+            new Dictionary<string, object?> { ["userId"] = userId, ["code"] = code, ["returnUrl"] = ReturnUrl });
+
+        try
+        {
+            string body = $"<p>Please confirm your account by clicking the link below:</p><p><a href='{callbackUrl}'>Confirm your email</a></p>";
+            await SendEmailAsync(Input.Email, "Confirm your email", body);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to send confirmation email");
+            await UserManager.DeleteAsync(user);
+            identityErrors = new[] { new IdentityError { Description = "Failed to send confirmation email. Please try again." } };
+            return;
+        }
+
+        if (UserManager.Options.SignIn.RequireConfirmedAccount)
+        {
+            RedirectManager.RedirectTo("Account/RegisterConfirmation", new() { ["email"] = Input.Email, ["returnUrl"] = ReturnUrl });
+        }
+        else
+        {
+            await SignInManager.SignInAsync(user, isPersistent: false);
+            RedirectManager.RedirectTo(ReturnUrl);
+        }
+    }
+
+    private ApplicationUser CreateUser()
+    {
+        try
+        {
+            return Activator.CreateInstance<ApplicationUser>();
+        }
+        catch
+        {
+            throw new InvalidOperationException($"Can't create an instance of '{nameof(ApplicationUser)}'. " +
+                $"Ensure that '{nameof(ApplicationUser)}' is not an abstract class and has a parameterless constructor.");
+        }
+    }
+
+    private IUserEmailStore<ApplicationUser> GetEmailStore()
+    {
+        if (!UserManager.SupportsUserEmail)
+        {
+            throw new NotSupportedException("The default UI requires a user store with email support.");
+        }
+        return (IUserEmailStore<ApplicationUser>)UserStore;
+    }
+
+    private sealed class InputModel
+    {
+        [Required]
+        [EmailAddress]
+        public string Email { get; set; } = "";
+
+        [Required]
+        [StringLength(100, MinimumLength = 6, ErrorMessage = "The password must be at least 6 characters long.")]
+        [DataType(DataType.Password)]
+        public string Password { get; set; } = "";
+
+        [DataType(DataType.Password)]
+        [Compare("Password", ErrorMessage = "The password and confirmation password do not match.")]
+        public string ConfirmPassword { get; set; } = "";
+
+        public string? Role { get; set; }
+    }
+}

@@ -1,0 +1,674 @@
+﻿@page "/"
+@using System.Globalization
+@using StickartApp.Services
+@inject AuthenticationStateProvider _AuthenticationStateProvider
+@inject IJSRuntime _JS
+@inject NavigationManager _NavigationManager
+@inject SharedStateService _SharedStateService
+@inject ICategoryRepository _CategoryRepository
+@inject IProductRepository _ProductRepository
+@inject IShoppingCartRepository _ShoppingCartRepository
+<PageTitle>Home</PageTitle>
+
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+	<meta name="author" content="Untree.co">
+	<link rel="shortcut icon" href="favicon.png">
+
+	<meta name="description" content="" />
+	<meta name="keywords" content="bootstrap, bootstrap4" />
+
+	<!-- Bootstrap CSS -->
+	<link href="css/bootstrap.min.css" rel="stylesheet">
+	<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
+	<link href="css/tiny-slider.css" rel="stylesheet">
+	<link href="css/style.css" rel="stylesheet">
+</head>
+
+<body>
+
+	<!-- Start Header/Navigation -->
+	<nav class="custom-navbar navbar navbar navbar-expand-md navbar-dark bg-dark" arial-label="Furni navigation bar">
+
+		<div class="container">
+			<a class="navbar-brand d-flex align-items-center" href="/">
+				<img src="images/Logo.jpg" alt="StickArt Logo"
+					 style="height:40px; width:auto; margin-right:8px;">
+				<span class="fw-bold">StickArt</span>
+			</a>
+
+			<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarsFurni" aria-controls="navbarsFurni" aria-expanded="false" aria-label="Toggle navigation">
+				<span class="navbar-toggler-icon"></span>
+			</button>
+
+			<div class="collapse navbar-collapse" id="navbarsFurni">
+				<ul class="custom-navbar-nav navbar-nav ms-auto mb-2 mb-md-0">
+					<li class="nav-item active">
+						<a class="nav-link" href="/">Home</a>
+					</li>
+					<li><a class="nav-link" href="shop">Shop</a></li>
+					
+				</ul>
+
+				<ul class="custom-navbar-cta navbar-nav mb-2 mb-md-0 ms-5">
+					<li><a class="nav-link" href="/Account/Manage"><img src="images/user.svg"></a></li>
+					<li><a class="nav-link" href="/cart"><img src="images/cart.svg">(@_SharedStateService.CartItemCount)</a></li>
+				</ul>
+			</div>
+		</div>
+
+	</nav>
+	<!-- End Header/Navigation -->
+	<!-- Start Hero Section -->
+	<div class="hero">
+		<div class="container">
+			<div class="row justify-content-between">
+				<div class="col-lg-5">
+					<div class="intro-excerpt">
+						<h1>Premium Stickers <span class="d-block">for Every Style</span></h1>
+						<p class="mb-4">
+							Discover high-quality sticker designs made to personalize your laptop, phone,
+							gifts, notebooks, and more. Add your unique touch with our exclusive collections!
+						</p>
+						<p>
+							<a href="/shop" class="btn btn-secondary me-2">Shop Now</a>
+						</p>
+					</div>
+				</div>
+
+				<div class="col-lg-7">
+					<div class="hero-img-wrap">
+						<!-- مجموعة من الاستيكرات بدلاً من صورة واحدة -->
+						<div class="stickers-showcase">
+							<div class="sticker-item sticker-1">🌟</div>
+							<div class="sticker-item sticker-2">😎</div>
+							<div class="sticker-item sticker-3">🌈</div>
+							<div class="sticker-item sticker-4">🦄</div>
+							<div class="sticker-item sticker-5">❤️</div>
+							<div class="sticker-item sticker-6">✌️</div>
+							<div class="sticker-item sticker-7">🎨</div>
+							<div class="sticker-item sticker-8">⭐</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+	<!-- End Hero Section -->
+
+	<style>
+		/* 🟧 Category tabs */
+		.category-tabs .nav-link {
+			border-radius: 25px;
+			padding: 10px 20px;
+			margin: 0 5px;
+			font-weight: 500;
+			color: #555;
+			transition: 0.3s;
+		}
+
+			.category-tabs .nav-link:hover {
+				background-color: #ffe0d1;
+				color: #3b5d50;
+			}
+
+			.category-tabs .nav-link.active {
+				background-color: #3b5d50;
+				color: white;
+				box-shadow: 0 4px 8px #20c997;
+			}
+		.stickers-showcase {
+			position: relative;
+			width: 100%;
+			height: 400px;
+		}
+
+		.sticker-item {
+			position: absolute;
+			background: white;
+			border-radius: 12px;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+			font-size: 2.5rem;
+			padding: 15px;
+			transition: transform 0.3s ease;
+		}
+
+			.sticker-item:hover {
+				transform: scale(1.1);
+			}
+
+		.sticker-1 {
+			top: 10%;
+			left: 10%;
+			transform: rotate(-5deg);
+		}
+
+		.sticker-2 {
+			top: 20%;
+			right: 15%;
+			transform: rotate(3deg);
+		}
+
+		.sticker-3 {
+			top: 50%;
+			left: 5%;
+			transform: rotate(-2deg);
+		}
+
+		.sticker-4 {
+			top: 60%;
+			right: 20%;
+			transform: rotate(4deg);
+		}
+
+		.sticker-5 {
+			top: 30%;
+			left: 25%;
+			transform: rotate(-3deg);
+		}
+
+		.sticker-6 {
+			top: 40%;
+			right: 5%;
+			transform: rotate(2deg);
+		}
+
+		.sticker-7 {
+			top: 70%;
+			left: 15%;
+			transform: rotate(-4deg);
+		}
+
+		.sticker-8 {
+			top: 15%;
+			left: 40%;
+			transform: rotate(5deg);
+		}
+	</style>
+	<!-- Start Product Section -->
+	<br />
+	<div class="container my-4">
+		<div class="search-box d-flex justify-content-center">
+			<div class="position-relative" style="width: 45%;">
+				<input type="text"
+				class="form-control rounded-pill py-3 px-4 shadow-sm"
+				@bind:event="oninput"
+				@bind:get="_searchText"
+				@bind:set="FilterProductByName"
+				placeholder="Search for items..." />
+				<i class="bi bi-search position-absolute top-50 end-0 translate-middle-y me-4 fs-5 text-muted"></i>
+			</div>
+		</div>
+	</div>
+
+	<div class="container py-4">
+
+		<ul class="nav nav-pills justify-content-center mb-4 category-tabs">
+			<li class="nav-item">
+				<button class="nav-link @GetActiveTabClass(0)" @onclick="() => FilterProducts(0)">
+					All
+				</button>
+			</li>
+
+			@foreach (var cat in Categories)
+			{
+				<li class="nav-item">
+					<button class="nav-link @GetActiveTabClass(cat.Id)" @onclick="() => FilterProducts(cat.Id)">
+						@cat.Name
+					</button>
+				</li>
+			}
+		</ul>
+
+		@if (isLoading)
+		{
+			<div class="d-flex justify-content-center py-5">
+				<img src="images/Loading_icon.gif" width="80" />
+			</div>
+		}
+		else
+		{
+			<div class="row g-4">
+
+				@foreach (var product in FilteredProducts.Take(16))
+				{
+					<div class="col-6 col-md-4 col-lg-3">
+						<div class="card shadow-sm border-0 rounded-4 product-card">
+
+							<a @onclick="()=>GoToDetails(product.Id)">
+								<img src="@product.ImageUrl"
+									 class="card-img-top rounded-4"
+									 style="height: 200px; object-fit: cover;" />
+							</a>
+
+							<div class="card-body">
+								<h5 class="card-title">@product.Name</h5>
+
+								<p class="card-text text-muted"
+								style="font-size: 0.85rem;">
+									@((MarkupString)product.Description)
+								</p>
+
+								<div class="d-flex justify-content-between align-items-center">
+									<span class="fw-bold text-dark">
+										@product.Price.ToString("C", CultureInfo.GetCultureInfo("en-eg"))
+									</span>
+									<a @onclick="()=>AddOrderItem(product)" class="btn btn-warning btn-sm px-3">
+										Add
+									</a>
+								</div>
+
+							</div>
+
+						</div>
+					</div>
+				}
+
+			</div>
+		}
+	</div>
+	<!-- End Product Section -->
+	<!-- Start Why Choose Us Section -->
+	<div class="why-choose-section">
+		<div class="container">
+			<div class="row justify-content-between">
+				<div class="col-lg-6">
+					<h2 class="section-title">Why Choose StickArt</h2>
+					<p>We provide high-quality custom stickers with vibrant colors and long-lasting durability — perfect for laptops, phones, cars, and more.</p>
+
+					<div class="row my-5">
+						<div class="col-6 col-md-6">
+							<div class="feature">
+								<div class="icon">
+									<img src="images/truck.svg" alt="Image" class="imf-fluid">
+								</div>
+								<h3>Fast Delivery</h3>
+								<p>Get your stickers delivered quickly with our reliable and speedy shipping service.</p>
+							</div>
+						</div>
+
+						<div class="col-6 col-md-6">
+							<div class="feature">
+								<div class="icon">
+									<img src="images/bag.svg" alt="Image" class="imf-fluid">
+								</div>
+								<h3>Easy Ordering</h3>
+								<p>Our simple shopping experience lets you order your favorite designs in seconds.</p>
+							</div>
+						</div>
+
+						<div class="col-6 col-md-6">
+							<div class="feature">
+								<div class="icon">
+									<img src="images/support.svg" alt="Image" class="imf-fluid">
+								</div>
+								<h3>Premium Quality</h3>
+								<p>Waterproof, scratch-resistant, and long-lasting stickers made with care.</p>
+							</div>
+						</div>
+
+						<div class="col-6 col-md-6">
+							<div class="feature">
+								<div class="icon">
+									<img src="images/return.svg" alt="Image" class="imf-fluid">
+								</div>
+								<h3>Easy Returns</h3>
+								<p>Not satisfied? Enjoy a smooth and stress-free return process.</p>
+							</div>
+						</div>
+
+					</div>
+				</div>
+
+				<div class="col-lg-5">
+					<div class="img-wrap">
+						<img src="images/v883-techi-12a.jpg" alt="Image" class="img-fluid">
+					</div>
+				</div>
+
+			</div>
+		</div>
+	</div>
+	<!-- End Why Choose Us Section -->
+	<!-- Start We Help Section -->
+	<div class="we-help-section">
+		<div class="container">
+			<div class="row justify-content-between align-items-center">
+
+				<!-- Images Grid -->
+				<div class="col-lg-7 mb-5 mb-lg-0">
+					<div class="imgs-grid">
+						<div class="grid grid-1">
+							<img src="images/81X8w1MFk2L._AC_UF894,1000_QL80_.jpg" alt="Sticker Collection" class="img-fluid rounded">
+						</div>
+						<div class="grid grid-2">
+							<img src="images/244.jpg" alt="Sticker Pack" class="img-fluid rounded">
+						</div>
+						<div class="grid grid-3">
+							<img src="images/9893527.jpg" alt="Laptop Stickers" class="img-fluid rounded">
+						</div>
+					</div>
+				</div>
+
+				<!-- Content -->
+				<div class="col-lg-5 ps-lg-5">
+					<h2 class="section-title mb-4">We Help You Create Your Own Sticker Style</h2>
+					<p>
+						Express yourself with high-quality, waterproof, and vibrant stickers.
+						Whether you're decorating your laptop, phone, car, or workspace — we make it easy to bring your ideas to life.
+					</p>
+
+					<ul class="list-unstyled custom-list my-4">
+						<li>Premium waterproof & scratch-resistant materials</li>
+						<li>Unique collections updated weekly</li>
+						<li>Custom designs tailored to your style</li>
+						<li>Fast delivery & excellent customer care</li>
+					</ul>
+
+					<p><a href="shop" class="btn btn-primary">Explore Stickers</a></p>
+				</div>
+
+			</div>
+		</div>
+	</div>
+	<!-- End We Help Section -->
+	<!-- Start Blog Section -->
+	<div class="blog-section py-5">
+		<div class="container">
+			<div class="row mb-5">
+				<div class="col-md-6">
+					<h2 class="section-title">Our Latest Creations</h2>
+				</div>
+				
+			</div>
+
+			<div class="row">
+
+				<!-- Item 1 -->
+				<div class="col-12 col-sm-6 col-md-4 mb-4">
+					<div class="post-entry">
+						<a href="#" class="post-thumbnail">
+							<img src="images/IMG-20251130-WA0011.jpg" alt="Custom Sticker Pack" class="img-fluid">
+						</a>
+						<div class="post-content-entry">
+							<h3><a href="shop">Custom Sticker Pack</a></h3>
+							<p class="text-muted">A premium collection of glossy custom stickers designed for laptops, phones, and notebooks.</p>
+							<div class="meta">
+								<span>by <a href="#">StickArt Team</a></span>
+								<span>on <a href="#">Jan 10, 2025</a></span>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<!-- Item 2 -->
+				<div class="col-12 col-sm-6 col-md-4 mb-4">
+					<div class="post-entry">
+						<a href="shop" class="post-thumbnail">
+							<img src="images/IMG-20251130-WA0012.jpg" alt="Kids Room Wall Stickers" class="img-fluid">
+						</a>
+						<div class="post-content-entry">
+							<h3><a href="#">Kids Room Wall Stickers</a></h3>
+							<p class="text-muted">Colorful and safe sticker sets that add joy and creativity to children's rooms.</p>
+							<div class="meta">
+								<span>by <a href="#">StickArt Team</a></span>
+								<span>on <a href="#">Jan 08, 2025</a></span>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<!-- Item 3 -->
+				<div class="col-12 col-sm-6 col-md-4 mb-4">
+					<div class="post-entry">
+						<a href="shop" class="post-thumbnail">
+							<img src="images/IMG-20251130-WA0009.jpg" alt="Branding Sticker Set" class="img-fluid">
+						</a>
+						<div class="post-content-entry">
+							<h3><a href="#">Branding Sticker Set</a></h3>
+							<p class="text-muted">Custom branding stickers for businesses — high-quality, waterproof, and vibrant.</p>
+							<div class="meta">
+								<span>by <a href="#">StickArt Team</a></span>
+								<span>on <a href="#">Jan 05, 2025</a></span>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<!-- Item 4 -->
+				<div class="col-12 col-sm-6 col-md-4 mb-4">
+					<div class="post-entry">
+						<a href="shop" class="post-thumbnail">
+							<img src="images/IMG-20251130-WA0008.jpg" alt="Laptop Sticker Bundle" class="img-fluid">
+						</a>
+						<div class="post-content-entry">
+							<h3><a href="shop">Laptop Sticker Bundle</a></h3>
+							<p class="text-muted">Trendy aesthetic stickers designed specifically for laptop decoration.</p>
+							<div class="meta">
+								<span>by <a href="#">StickArt Team</a></span>
+								<span>on <a href="#">Jan 02, 2025</a></span>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<!-- Item 5 -->
+				<div class="col-12 col-sm-6 col-md-4 mb-4">
+					<div class="post-entry">
+						<a href="shop" class="post-thumbnail">
+							<img src="images/IMG-20251130-WA0007.jpg" alt="Car Window Stickers" class="img-fluid">
+						</a>
+						<div class="post-content-entry">
+							<h3><a href="#">Car Window Stickers</a></h3>
+							<p class="text-muted">Outdoor durable stickers designed for vehicles — fade-resistant and long-lasting.</p>
+							<div class="meta">
+								<span>by <a href="#">StickArt Team</a></span>
+								<span>on <a href="#">Dec 28, 2024</a></span>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<!-- Item 6 -->
+				<div class="col-12 col-sm-6 col-md-4 mb-4">
+					<div class="post-entry">
+						<a href="shop" class="post-thumbnail">
+							<img src="images/IMG-20251130-WA0006.jpg" alt="Custom Name Stickers" class="img-fluid">
+						</a>
+						<div class="post-content-entry">
+							<h3><a href="#">Custom Name Stickers</a></h3>
+							<p class="text-muted">Personalized name stickers with premium print — perfect for gifts and accessories.</p>
+							<div class="meta">
+								<span>by <a href="#">StickArt Team</a></span>
+								<span>on <a href="#">Dec 20, 2024</a></span>
+							</div>
+						</div>
+					</div>
+				</div>
+
+			</div>
+
+		</div>
+	</div>
+	<!-- End Blog Section -->
+	<!-- Start Footer Section -->
+	<footer class="footer-section">
+		<div class="container relative">
+
+			<!-- Decorative Image -->
+			 <div class="sofa-img" style="margin-top:170px;">
+				<img src="images/b931dad9aaf937a475074aa09a67b242.jpg" style="width:240px;" alt="Cute Sticker" class="img-fluid">
+			</div> 
+
+			<div class="row g-5 mb-5">
+
+				<!-- Logo + Text -->
+				<div class="col-lg-4">
+					<div class="mb-4 footer-logo-wrap">
+						<a class="navbar-brand d-flex align-items-center" href="/">
+							<img src="images/Logo.jpg" alt="StickArt Logo"
+								 style="height:45px; width:auto; margin-right:10px;">
+							<span class="fw-bold fs-4">StickArt</span>
+						</a>
+					</div>
+
+					<p class="mb-4">
+						We create high-quality custom stickers designed to inspire your creativity.
+						Add color, style, and personality to your world with StickArt.
+					</p>
+
+					<ul class="list-unstyled custom-social">
+						<li><a href="#"><span class="fa fa-brands fa-facebook-f"></span></a></li>
+						<li><a href="#"><span class="fa fa-brands fa-instagram"></span></a></li>
+					</ul>
+				</div>
+
+				<!-- Footer Links -->
+				<div class="col-lg-8">
+					<div class="row links-wrap">
+
+						<div class="col-6 col-sm-6 col-md-3">
+							<ul class="list-unstyled">
+								<li><a href="#">About Us</a></li>
+								<li><a href="#">Our Stickers</a></li>
+							</ul>
+						</div>
+
+						<div class="col-6 col-sm-6 col-md-3">
+							<ul class="list-unstyled">
+								<li><a href="#">Support</a></li>
+							</ul>
+						</div>
+
+						
+
+					</div>
+				</div>
+
+			</div>
+
+		</div>
+	</footer>
+	<!-- End Footer Section -->
+
+
+
+	<script src="js/bootstrap.bundle.min.js"></script>
+	<script src="js/tiny-slider.js"></script>
+	<script src="js/custom.js"></script>
+</body>
+
+
+@code{
+
+	private IEnumerable<Product> Products = new List<Product>();
+	private IEnumerable<Product> FilteredProducts = new List<Product>();
+	private IEnumerable<Category> Categories = new List<Category>();
+	private bool isLoading = true;
+	private int _SeleteCategoryId = 0;
+	private string _searchText = "";
+
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if(firstRender){
+			await LoadProducts();
+			isLoading = false;
+			StateHasChanged();
+		}
+
+	}
+
+	private async Task LoadProducts()
+	{
+		Products = await _ProductRepository.GetAll();
+		Categories = await _CategoryRepository.GetAll();
+		FilterProducts(0);
+	}
+	private void FilterProducts(int categoryId){
+		if (categoryId == 0)
+		{
+			FilteredProducts = Products;
+			_SeleteCategoryId = categoryId;
+			return;
+		}
+		else
+		{
+			FilteredProducts = Products.Where(x => x.CategoryId == categoryId).ToList();
+			_SeleteCategoryId = categoryId;
+			_searchText = String.Empty;
+		} 
+	} 
+	private void FilterProductByName(string newValueOfSearchText){
+		if(string.IsNullOrWhiteSpace(newValueOfSearchText)){
+			FilteredProducts = Products;
+		}
+		else{
+			FilteredProducts = Products
+			.Where(x => x.Name.Contains(newValueOfSearchText, StringComparison.InvariantCultureIgnoreCase)).ToList();
+		}
+		_searchText = newValueOfSearchText;
+	}
+	private  string GetActiveTabClass(int CatId){
+		return CatId == _SeleteCategoryId ? "active" : string.Empty;
+	}
+	private async Task AddOrderItem(Product product){
+		var authState = await _AuthenticationStateProvider.GetAuthenticationStateAsync();
+		var user = authState.User;
+		var authenticated = user.Identity != null && user.Identity.IsAuthenticated;
+
+		if (!authenticated)
+		{
+			_NavigationManager.NavigateTo("Account/Login");
+		}
+		else{
+			var userId = user.FindFirst(x => x.Type.Contains("nameidentifier"))?.Value;
+			var result = await _ShoppingCartRepository.UpdateCartAsync(userId, product.Id, 1);
+			_SharedStateService.CartItemCount = await _ShoppingCartRepository.GetCartItemCountAsync(userId);
+
+			if(result){
+				await _JS.ToastrSuccess("Product added to cart successfully");
+			}
+			else{
+				await _JS.ToastrError("Error encountered");
+			}
+		}
+	}
+
+	protected override void OnInitialized()
+	{
+		_SharedStateService.OnChange += OnSharedStateChanged;
+		GetInitialCount();
+	}
+
+	private void OnSharedStateChanged()
+	{
+		InvokeAsync(StateHasChanged); // المهم جداً
+	}
+
+	public async Task GetInitialCount()
+	{
+		var authState = await _AuthenticationStateProvider.GetAuthenticationStateAsync();
+		var user = authState.User;
+
+		var userId = user.FindFirst(x => x.Type.Contains("nameidentifier"))?.Value;
+
+		if (userId is not null)
+		{
+			_SharedStateService.CartItemCount =
+				await _ShoppingCartRepository.GetCartItemCountAsync(userId);
+		}
+	}
+
+	public void Dispose()
+	{
+		_SharedStateService.OnChange -= OnSharedStateChanged;
+	}
+	public void GoToDetails(int id)
+	{
+		_NavigationManager.NavigateTo($"/product/details/{id}");
+	}
+}

@@ -1,0 +1,94 @@
+﻿@page "/Account/ConfirmEmail"
+
+@using System.Text
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.AspNetCore.WebUtilities
+@using StickartApp.Data
+
+@inject UserManager<ApplicationUser> UserManager
+@inject ILogger<ConfirmEmail> Logger
+@inject NavigationManager NavigationManager
+
+<PageTitle>Confirm your email</PageTitle>
+
+<div class="d-flex justify-content-center align-items-center min-vh-100 bg-light">
+    <div class="card shadow-sm p-4 p-md-5" style="width: 100%; max-width: 450px; border-radius: 16px; border: none;">
+        <div class="text-center">
+            <div class="mb-4">
+                @if (statusMessage?.Contains("Thank you") == true)
+                {
+                    <div class="text-success display-4 mb-3">
+                        <i class="bi bi-check-circle-fill"></i>
+                    </div>
+                    <h2 class="h4 fw-bold text-dark">Email confirmed!</h2>
+                }
+                else
+                {
+                    <div class="text-danger display-4 mb-3">
+                        <i class="bi bi-exclamation-circle-fill"></i>
+                    </div>
+                    <h2 class="h4 fw-bold text-dark">Confirmation failed</h2>
+                }
+            </div>
+
+            @if (!string.IsNullOrEmpty(statusMessage))
+            {
+                <p class="text-muted">@statusMessage</p>
+            }
+
+            <div class="mt-4">
+                <a href="Account/Login" class="btn btn-primary px-4">Go to Login</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string? statusMessage;
+
+    [SupplyParameterFromQuery]
+    private string? UserId { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Code { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (string.IsNullOrEmpty(UserId) || string.IsNullOrEmpty(Code))
+        {
+            statusMessage = "Invalid confirmation link.";
+            return;
+        }
+
+        var user = await UserManager.FindByIdAsync(UserId);
+        if (user == null)
+        {
+            statusMessage = "We couldn't find your account. Please try registering again.";
+            return;
+        }
+
+        try
+        {
+            // فك ترميز الـ code الذي تم ترميزه بـ Base64UrlEncode
+            var decodedBytes = WebEncoders.Base64UrlDecode(Code);
+            var originalCode = Encoding.UTF8.GetString(decodedBytes);
+
+            var result = await UserManager.ConfirmEmailAsync(user, originalCode);
+
+            if (result.Succeeded)
+            {
+                statusMessage = "Thank you for confirming your email. You can now sign in.";
+            }
+            else
+            {
+                statusMessage = "Sorry, we couldn't confirm your email. The link may have expired.";
+                Logger.LogWarning("Email confirmation failed for user {UserId}", UserId);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error during email confirmation for user {UserId}", UserId);
+            statusMessage = "Invalid confirmation link.";
+        }
+    }
+}

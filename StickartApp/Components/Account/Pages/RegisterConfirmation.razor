@@ -1,0 +1,65 @@
+﻿@page "/Account/RegisterConfirmation"
+
+@using Microsoft.AspNetCore.Identity
+@using StickartApp.Data
+
+@inject UserManager<ApplicationUser> UserManager
+@inject NavigationManager NavigationManager
+@inject IdentityRedirectManager RedirectManager
+
+<PageTitle>Confirm your email</PageTitle>
+
+<div class="d-flex justify-content-center align-items-center min-vh-100 bg-light">
+    <div class="card shadow-sm p-4 p-md-5" style="width: 100%; max-width: 450px; border-radius: 16px; border: none;">
+        <div class="text-center">
+            <div class="mb-4">
+                <div class="text-primary display-4 mb-3">
+                    <i class="bi bi-envelope-check-fill"></i>
+                </div>
+                <h1 class="h4 fw-bold text-dark">Check your email</h1>
+            </div>
+
+            @if (!string.IsNullOrEmpty(statusMessage))
+            {
+                <p class="text-muted">@statusMessage</p>
+            }
+            else
+            {
+                <p class="text-muted">
+                    We’ve sent a confirmation link to your inbox.<br />
+                    Please check your email to activate your account.
+                </p>
+            }
+
+            <div class="mt-4">
+                <a href="Account/Login" class="btn btn-outline-primary px-4">Back to sign in</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string? statusMessage;
+
+    [SupplyParameterFromQuery]
+    private string? Email { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (string.IsNullOrEmpty(Email))
+        {
+            RedirectManager.RedirectTo("");
+            return;
+        }
+
+        var user = await UserManager.FindByEmailAsync(Email);
+        if (user is null)
+        {
+            statusMessage = "We couldn't find an account with that email address.";
+            return;
+        }
+
+        // لا حاجة لتوليد رابط اختبار — لأن البريد يُرسل فعليًا
+        // كل شيء تم بالفعل في صفحة التسجيل
+    }
+}

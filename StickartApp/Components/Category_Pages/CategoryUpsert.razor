@@ -1,0 +1,95 @@
+﻿@page "/category/upsert"
+@page "/category/update/{CategoryId:int}"
+@inject ICategoryRepository _category
+@inject NavigationManager _navManager
+@inject IJSRuntime _jsRuntime
+@if (IsLoading)
+{
+    <div class="position-absolute w-75 h-75 d-flex flex-column align-items-center bg-white justify-content-center">
+        <img src="/Images/Loading_icon.gif" alt="loading" />
+    </div>
+}
+else
+{
+    <div class="card shadow border-0 m-4">
+        <div class="card-header bg-black bg-gradient ml-0 py-3">
+            <div class="row">
+                <div class="col-12 text-center">
+                    <h2 class="text-white py-2">@(CategoryId > 0 ? "Update" : "Create") Category</h2>
+                </div>
+            </div>
+        </div>
+        <div class="card-body p-4">
+            <EditForm Model="Category" FormName="CategoryUpsartForm" OnValidSubmit="UpsertCategory">
+                <DataAnnotationsValidator />
+                <div class="border p-3 mt-4">
+                    <div class="form-floating py-3 col-12">
+                        <InputText @bind-Value="Category.Name" class="form-control" id="Name" placeholder="enter your name" />
+                        <label for="Name">Name</label>
+                        <ValidationMessage For="@(() => Category.Name)" class="text-danger" />
+                    </div>
+                    <div class="row mt-6">
+                        <div class="col-6 col-md-3">
+                            <button type="submit" class="btn btn-outline-success form-control" disabled="@IsLoading">
+                                <i class="bi bi-floppy2"></i> Update
+                            </button>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <a href="category" class="btn btn-outline-danger form-control" disabled="@IsLoading">
+                                <i class="bi bi-arrow-bar-left"></i> Back To List
+                            </a>
+                        </div>
+                    </div>
+                  
+                </div>
+            </EditForm>
+
+
+        </div>
+    </div>
+}
+
+
+@code {
+    [Parameter]
+    public int CategoryId { get; set; }
+    [SupplyParameterFromForm]
+    private Category Category { get; set; } = new Category();
+
+    private bool IsLoading { get; set; } = true;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await LoadCategries();
+            IsLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task LoadCategries()
+    {
+        if (CategoryId > 0)
+            Category = await _category.Get(CategoryId);
+        // Logic to load categories goes here
+    }
+
+    private async Task UpsertCategory()
+    {
+        IsLoading = true;
+        if (CategoryId == 0)
+        {
+            await _category.Create(Category);
+            await _jsRuntime.ToastrSuccess("Category Created Successfully");
+        }
+        else
+        {
+            await _category.Update(Category);
+            await _jsRuntime.ToastrSuccess("Category Updated Successfully");
+        }
+        IsLoading = false;
+        _navManager.NavigateTo("category");
+    }
+
+}

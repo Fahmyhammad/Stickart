@@ -1,0 +1,414 @@
+﻿@page "/cart"
+@using Microsoft.AspNetCore.Authorization
+@using System.Globalization
+@using StickartApp.Services
+
+@inject AuthenticationStateProvider _AuthenticationStateProvider
+@inject IJSRuntime _JS
+@inject SharedStateService _SharedStateService
+
+@inject IShoppingCartRepository _ShoppingCartRepository
+@inject IOrderRepository _orderHeaderRepo
+@inject IOrderDetailRepositry _orderDetailRepo
+@inject NavigationManager NavigationManager
+
+@attribute [Authorize]
+
+
+<PageTitle>Cart</PageTitle>
+
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <meta name="author" content="Untree.co">
+    <link rel="shortcut icon" href="favicon.png">
+
+    <meta name="description" content="" />
+    <meta name="keywords" content="bootstrap, bootstrap4" />
+
+    <!-- Bootstrap CSS -->
+    <link href="css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
+    <link href="css/tiny-slider.css" rel="stylesheet">
+    <link href="css/style.css" rel="stylesheet">
+</head>
+
+<body>
+
+    <!-- Start Header/Navigation -->
+    <nav class="custom-navbar navbar navbar navbar-expand-md navbar-dark bg-dark" arial-label="Furni navigation bar">
+
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="/">
+                <img src="images/Logo.jpg" alt="StickArt Logo"
+                     style="height:40px; width:auto; margin-right:8px;">
+                <span class="fw-bold">StickArt</span>
+            </a>
+
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarsFurni" aria-controls="navbarsFurni" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="navbarsFurni">
+                <ul class="custom-navbar-nav navbar-nav ms-auto mb-2 mb-md-0">
+                    <li class="nav-item ">
+                        <a class="nav-link" href="/">Home</a>
+                    </li>
+                    <li><a class="nav-link" href="shop">Shop</a></li>
+                </ul>
+
+                <ul class="custom-navbar-cta navbar-nav mb-2 mb-md-0 ms-5">
+                    <li><a class="nav-link" href="#"><img src="images/user.svg"></a></li>
+                    <li><a class="nav-link" href="cart"><img src="images/cart.svg">(@_SharedStateService.CartItemCount)</a></li>
+                </ul>
+            </div>
+        </div>
+
+    </nav>
+    <!-- End Header/Navigation -->
+    <!-- Start Hero Section -->
+    <div class="hero">
+        <div class="container">
+            <div class="row justify-content-between">
+                <div class="col-lg-5">
+                    <div class="intro-excerpt">
+                        <h1>Cart</h1>
+                    </div>
+                </div>
+                <div class="col-lg-7">
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- End Hero Section -->
+
+
+    <div class="untree_co-section before-footer-section">
+        <div class="container">
+
+            <!-- CART TABLE -->
+            @if (isLoading)
+            {
+                <div class="d-flex justify-content-center py-5">
+                    <img src="images/Loading_icon.gif" width="80" />
+                </div>
+            }
+            else
+            {
+                <div class="row mb-5">
+                    <div class="col-md-12">
+                        <div class="site-blocks-table bg-white p-4 shadow-sm rounded">
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Image</th>
+                                        <th>Product</th>
+                                        <th>Price</th>
+                                        <th>Quantity</th>
+                                        <th>Total</th>
+                                        <th>Remove</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+                                    @foreach (var cart in shoppingCarts)
+                                    {
+                                        <tr>
+                                            <td class="product-thumbnail">
+                                                <img src="@cart.Product.ImageUrl" alt="Image" class="img-fluid rounded" style="width: 70px;">
+                                            </td>
+
+                                            <td>
+                                                <h6 class="mb-0 text-dark">@cart.Product.Name</h6>
+                                            </td>
+
+                                            <td>
+                                                @cart.Product.Price.ToString("C", CultureInfo.GetCultureInfo("us-eg"))
+                                            </td>
+
+                                            <td>
+                                                <div class="input-group quantity-container" style="max-width: 130px;">
+                                                    <button class="btn btn-outline-dark"
+                                                    @onclick="()=>UpdateCardItem(cart.ProductId,-1)">
+                                                        &minus;
+                                                    </button>
+
+                                                    <input type="text" class="form-control text-center" value="@cart.Count" readonly />
+
+                                                    <button class="btn btn-outline-dark"
+                                                    @onclick="()=>UpdateCardItem(cart.ProductId,1)">
+                                                        &plus;
+                                                    </button>
+                                                </div>
+                                            </td>
+
+                                            <td>
+                                                @((cart.Product.Price * cart.Count).ToString("C", CultureInfo.GetCultureInfo("us-eg")))
+                                            </td>
+
+                                            <td>
+                                                <button class="btn btn-danger btn-sm"
+                                                @onclick="()=>UpdateCardItem(cart.ProductId,-10000)">
+                                                    X
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            }
+            <!-- PERSONAL INFO + TOTAL -->
+            <EditForm Model="orderHeader" FormName="CartForm" OnValidSubmit="ProcessOrderCreation">
+                <DataAnnotationsValidator />
+                <div class="row">
+
+                    <!-- LEFT SIDE – PERSONAL INFO FORM -->
+                    <div class="col-md-6">
+                        <div class="p-4 shadow-sm bg-white rounded">
+
+                            <h4 class="mb-3 text-dark">Personal Information</h4>
+                            <div class="mb-3">
+                                <label class="form-label">Full Name</label>
+                                <InputText type="text" class="form-control" @bind-Value="orderHeader.Name" placeholder="Your Name" />
+                                <ValidationMessage For="@(() => orderHeader.Name)" />
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Phone Number</label>
+                                <InputText type="number" class="form-control" @bind-Value="orderHeader.PhoneNumber" placeholder="010xxxxxxxx" />
+                                <ValidationMessage For="@(() => orderHeader.PhoneNumber)" />
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Email Address</label>
+                                <InputText type="email" class="form-control" @bind-Value="orderHeader.Email" placeholder="email@example.com" />
+                                <ValidationMessage For="@(() => orderHeader.Email)" />
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">City</label>
+                                <InputText type="text" class="form-control" @bind-Value="orderHeader.City" placeholder="Your City" />
+                                <ValidationMessage For="@(() => orderHeader.City)" />
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Address</label>
+                                <InputTextArea class="form-control" @bind-Value="orderHeader.StreetAddress" rows="3" placeholder="Your full address"></InputTextArea>
+                                <ValidationMessage For="@(() => orderHeader.StreetAddress)" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- RIGHT SIDE – TOTAL -->
+                    <div class="col-md-6">
+                        <div class="p-4 shadow-sm bg-white rounded">
+
+                            <h4 class="mb-4 border-bottom pb-2 text-dark">Cart Totals</h4>
+
+                            <div class="d-flex justify-content-between mb-3">
+                                <span>Items</span>
+                                <strong>@TotalItems</strong>
+                            </div>
+
+                            <div class="d-flex justify-content-between mb-4">
+                                <span>Total</span>
+                                <strong>@orderHeader.OrderTotal.ToString("C", CultureInfo.GetCultureInfo("us-eg"))</strong>
+                            </div>
+
+                            <button type="submit" @onclick="ProcessOrderCreation" class="btn btn-dark w-100 py-2">
+                                Proceed To Checkout
+                            </button>
+
+                        </div>
+                    </div>
+
+                </div>
+            </EditForm>
+
+        </div>
+    </div>
+
+
+    <!-- Start Footer Section -->
+    <footer class="footer-section">
+        <div class="container relative">
+
+            <!-- Decorative Image -->
+            <div class="sofa-img" style="margin-top:170px;">
+                <img src="images/b931dad9aaf937a475074aa09a67b242.jpg" style="width:240px;" alt="Cute Sticker" class="img-fluid">
+            </div>
+
+            <div class="row g-5 mb-5">
+
+                <!-- Logo + Text -->
+                <div class="col-lg-4">
+                    <div class="mb-4 footer-logo-wrap">
+                        <a class="navbar-brand d-flex align-items-center" href="/">
+                            <img src="images/Logo.jpg" alt="StickArt Logo"
+                                 style="height:45px; width:auto; margin-right:10px;">
+                            <span class="fw-bold fs-4">StickArt</span>
+                        </a>
+                    </div>
+
+                    <p class="mb-4">
+                        We create high-quality custom stickers designed to inspire your creativity.
+                        Add color, style, and personality to your world with StickArt.
+                    </p>
+
+                    <ul class="list-unstyled custom-social">
+                        <li><a href="#"><span class="fa fa-brands fa-facebook-f"></span></a></li>
+                        <li><a href="#"><span class="fa fa-brands fa-instagram"></span></a></li>
+                    </ul>
+                </div>
+
+                <!-- Footer Links -->
+                <div class="col-lg-8">
+                    <div class="row links-wrap">
+
+                        <div class="col-6 col-sm-6 col-md-3">
+                            <ul class="list-unstyled">
+                                <li><a href="#">About Us</a></li>
+                                <li><a href="#">Our Stickers</a></li>
+                            </ul>
+                        </div>
+
+                        <div class="col-6 col-sm-6 col-md-3">
+                            <ul class="list-unstyled">
+                                <li><a href="#">FAQ</a></li>
+                                <li><a href="#">Support</a></li>
+                            </ul>
+                        </div>
+
+
+
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </footer>
+    <!-- End Footer Section -->
+
+
+    <script src="js/bootstrap.bundle.min.js"></script>
+    <script src="js/tiny-slider.js"></script>
+    <script src="js/custom.js"></script>
+</body>
+
+</html>
+
+
+@code {
+    private bool isLoading = true;
+    private IEnumerable<ShoppingCard> shoppingCarts = new List<ShoppingCard>();
+    [SupplyParameterFromForm]
+    public OrderHeader orderHeader { get; set; } = new OrderHeader();
+    public int TotalItems { get; set; }
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await _AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+        orderHeader.Email = user.FindFirst(x => x.Type.Contains("email"))?.Value;
+        orderHeader.UserId = user.FindFirst(x => x.Type.Contains("nameidentifier"))?.Value;
+    }
+
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await LoadCard();
+            isLoading = false;
+            StateHasChanged();
+        }
+
+    }
+
+    private async Task LoadCard()
+    {
+
+        shoppingCarts = await _ShoppingCartRepository.GetAllAsync(orderHeader.UserId);
+        orderHeader.OrderTotal = 0;
+        TotalItems = 0;
+        foreach (var item in shoppingCarts)
+        {
+            orderHeader.OrderTotal += (Convert.ToDouble(item.Product.Price) * item.Count);
+            TotalItems += item.Count;
+        }
+        orderHeader.OrderTotal = Math.Round(orderHeader.OrderTotal, 2);
+    }
+
+    private async Task UpdateCardItem(int productId, int updateBy)
+    {
+
+        var result = await _ShoppingCartRepository.UpdateCartAsync(orderHeader.UserId, productId, updateBy);
+        _SharedStateService.CartItemCount = await _ShoppingCartRepository.GetCartItemCountAsync(orderHeader.UserId);
+        await LoadCard();
+    }
+
+    private bool isProcessing = false;
+
+    private async Task ProcessOrderCreation()
+    {
+        if (isProcessing) return; // تمنع multiple click
+        if (shoppingCarts == null || !shoppingCarts.Any()) return;
+
+        isProcessing = true;
+        try
+        {
+            isLoading = true;
+            await Task.Yield();
+
+            orderHeader.OrderDetails = SD.ConvertShoppingCartListToOrderDetail(shoppingCarts.ToList()) ?? new List<OrderDetail>();
+            orderHeader.OrderDate = DateTime.Now;
+            orderHeader.Status = "Pending";
+            orderHeader.OrderTotal = shoppingCarts.Sum(c => c.Count *((double) c.Product.Price));
+
+            await _orderHeaderRepo.CreateAsync(orderHeader);
+
+            NavigationManager.NavigateTo("/order/confirmation");
+        }
+        finally
+        {
+            isProcessing = false;
+            isLoading = false;
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        _SharedStateService.OnChange += OnSharedStateChanged;
+        GetInitialCount();
+    }
+
+    private void OnSharedStateChanged()
+    {
+        InvokeAsync(StateHasChanged); // المهم جداً
+    }
+
+    public async Task GetInitialCount()
+    {
+        var authState = await _AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        var userId = user.FindFirst(x => x.Type.Contains("nameidentifier"))?.Value;
+
+        if (userId is not null)
+        {
+            _SharedStateService.CartItemCount =
+                await _ShoppingCartRepository.GetCartItemCountAsync(userId);
+        }
+    }
+
+    public void Dispose()
+    {
+        _SharedStateService.OnChange -= OnSharedStateChanged;
+    }
+
+}

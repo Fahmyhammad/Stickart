@@ -1,0 +1,33 @@
+﻿<!-- Modal -->
+<div class="modal fade" id="bsConfirmationModal" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="exampleModalLabel">@Title</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                @Body
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" @onclick="()=>ConfirmationClick(false)">Close</button>
+                <button type="button" class="btn btn-danger" @onclick="()=>ConfirmationClick(true)">Delete</button>
+            </div>
+        </div>
+    </div>
+</div>
+@code {
+    [Parameter]
+    public EventCallback<bool> OnModalCofirmation{ get; set; }
+
+    [Parameter]
+    public string Title { get; set; } = "Please Confirm";
+    [Parameter]
+    public string Body { get; set; } = "are you sure!!";
+
+    private async Task ConfirmationClick(bool value){
+        if(value){
+            await OnModalCofirmation.InvokeAsync(true);
+        }
+    }
+}
