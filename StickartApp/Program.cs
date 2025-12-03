@@ -36,11 +36,7 @@ builder.Services.AddAuthentication(options =>
         options.DefaultScheme = IdentityConstants.ApplicationScheme;
         options.DefaultSignInScheme = IdentityConstants.ExternalScheme;
     })
-    .AddFacebook(options =>
-    {
-        options.AppId = "25243604421971673";
-        options.AppSecret = "cda0f3882b005b5bb944ef8099a0d664";
-    })
+   
     .AddIdentityCookies();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
